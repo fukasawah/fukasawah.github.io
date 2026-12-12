@@ -1,8 +1,9 @@
 extends: default
 configuration:
-  pageTitle: fukasawah
+  pageTitle: fukasawah.github.io
   locale: ja-JP
   baseUrl: fukasawah.github.io
+  prefetch: hover
   analytics: null
   fonts:
     fontOrigin: local
@@ -21,7 +22,7 @@ configuration:
   theme:
     colors:
       lightMode:
-        light: "#f6f5ef"
+        light: "#f1f5ef"
         lightgray: "#dfded3"
         gray: "#66675d"
         darkgray: "#3e4039"
@@ -53,6 +54,7 @@ plugins:
   - source: "@quartz-community/table-of-contents"
     options:
       layout: legacy
+      collapseByDefault: true
       minEntries: 0
       maxDepth: 4
     layout:
@@ -62,11 +64,11 @@ plugins:
     options:
       showFolderCount: false
   - source: "@quartz-community/backlinks"
-    options:
-      hideWhenEmpty: true
+    enabled: false
   - source: "@quartz-community/explorer"
-    options:
-      title: 記事一覧
+    enabled: false
+  - source: "@quartz-community/article-title"
+    enabled: false
   - source: "@quartz-community/reader-mode"
     enabled: false
   - source: "@quartz-community/breadcrumbs"

@@ -78,10 +78,15 @@ export const Publication: QuartzEmitterPlugin = () => ({
         items + "</channel></rss>\n")
     }
 
+    // The runtime is gitignored, so Quartz's git-aware static glob can skip
+    // the two default images referenced by Head.
+    for (const name of ["icon.png", "og-image.png"]) {
+      yield await emit("static/" + name, await fs.readFile(path.join("quartz", "static", name)))
+    }
+
     yield await feed("index.xml", "新着記事", "", articles, "published")
-    yield await feed("posts/index.xml", "新着記事", "posts/", articles, "published")
-    yield await feed("updates.xml", "新着・更新記事", "posts/", articles, "revised")
-    yield await feed("tags/index.xml", "タグの付いた新着記事", "tags/", articles.filter((article) => article.tags.length), "published")
+    yield await feed("posts/index.xml", "新着記事", "", articles, "published")
+    yield await feed("updates.xml", "新着・更新記事", "", articles, "revised")
     const tags = new Set<string>()
     for (const article of articles) {
       for (const tag of article.tags) {
