@@ -12,5 +12,8 @@
   },
   "engines": {
     "node": ">=22.22.0"
+  },
+  "dependencies": {
+    "katex": "0.16.47"
   }
 }

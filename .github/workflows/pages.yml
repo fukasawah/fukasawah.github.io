@@ -26,7 +26,10 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-          cache-dependency-path: quartz-version.json
+          cache-dependency-path: |
+            quartz-version.json
+            package-lock.json
+      - run: npm ci --ignore-scripts
       - run: npm run setup
       - run: npm run build
       - run: npm run verify:privacy

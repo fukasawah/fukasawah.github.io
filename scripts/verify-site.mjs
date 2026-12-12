@@ -46,6 +46,22 @@ for (const name of ["icon.png", "og-image.png"]) {
 }
 assert.match(home, /記事一覧/)
 assert.match(home, /class="article-index"/)
+// CDNへのフォールバックを検出する。
+const files = await readdir(out, { recursive: true })
+for (const file of files.filter(file => /\.(html|js|css)$/.test(file))) {
+  const source = await read(file)
+  if (file.endsWith(".html")) {
+    assert.doesNotMatch(source, /<(?:script|link|img|source|iframe)\b[^>]*\b(?:src|href)="(?:https?:)?\/\/cdn\.jsdelivr\.net\//i, file)
+  } else {
+    assert.doesNotMatch(source, /cdn\.jsdelivr\.net\//, file)
+  }
+}
+const katex = home.match(/href="\.\/(static\/plugins\/katex-[^"]+)\/katex\.min\.css"/)?.[1]
+assert.ok(katex)
+assert.ok((await read(katex, "contrib/copy-tex.min.js")).length)
+for (const [, font] of (await read(katex, "katex.min.css")).matchAll(/url\((fonts\/[^)]+)\)/g)) {
+  assert.ok((await readFile(join(out, katex, font))).length, font)
+}
 assert.match(await read("posts/index.html"), /rel="canonical"/)
 assert.ok((await read("sitemap.xml")).includes(origin + "/"))
 assert.ok(!(await readdir(out, { recursive: true })).some((path) => /\.(md|markdown)$/i.test(path)))
