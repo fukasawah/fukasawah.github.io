@@ -1,0 +1,133 @@
+:root {
+  --bodyFont: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  --headerFont: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  --codeFont: "Cascadia Mono", Consolas, monospace;
+  --article-background: #fffefa;
+}
+
+:root[saved-theme="dark"] {
+  --article-background: #222d28;
+}
+
+.page > #quartz-body .sidebar.left {
+  padding-top: 3.1rem;
+}
+
+.page .sidebar.left .site-nav {
+  order: 1;
+}
+
+.page .sidebar.left .explorer {
+  order: 2;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding-block: 0.6rem;
+  border-block: 1px solid var(--lightgray);
+  font-size: 0.875rem;
+}
+
+.site-nav a {
+  color: var(--darkgray);
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.35rem;
+  font-weight: 600;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {
+  color: var(--secondary);
+  background: var(--highlight);
+}
+
+.page .center {
+  box-sizing: border-box;
+  background: var(--article-background);
+  border: 1px solid var(--lightgray);
+  border-radius: 0.75rem;
+  align-self: start;
+  padding: clamp(1rem, 3.5vw, 2.75rem);
+  margin-block: 1.5rem 3rem;
+}
+
+.page > #quartz-body .page-header {
+  margin: 0;
+}
+
+.page .article-title {
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.025em;
+}
+
+.page article .markdown-rendered {
+  line-height: 1.85;
+}
+
+.page article h2 {
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--lightgray);
+}
+
+.page article img {
+  border-radius: 0.45rem;
+}
+
+.page .toc {
+  padding: 0.75rem 1.1rem;
+  margin-block: 1.35rem;
+  border: 1px solid var(--lightgray);
+  border-radius: 0.7rem;
+  background: var(--light);
+}
+
+.page .page-listing:not(:has(li)),
+.page .center > hr:has(+ .page-footer:empty),
+.page .page-footer:empty {
+  display: none;
+}
+
+.article-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin-block: 1.6rem 0;
+  font-size: 0.82rem;
+  color: var(--gray);
+}
+
+.article-dates div {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.article-dates dd {
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .page > #quartz-body .sidebar.left {
+    flex-wrap: wrap;
+    padding-top: 1.15rem;
+  }
+
+  .page .sidebar.left .explorer {
+    order: 0;
+  }
+
+  .site-nav {
+    flex-basis: 100%;
+    margin-top: 0.7rem;
+    padding-block: 0.25rem;
+    border-top: 0;
+  }
+
+  .page .center {
+    margin-block: 0.5rem 2rem;
+  }
+}

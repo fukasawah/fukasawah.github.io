@@ -1,0 +1,16 @@
+{
+  "name": "fukasawah-dev",
+  "private": true,
+  "scripts": {
+    "setup": "node scripts/quartz.mjs setup",
+    "build": "node scripts/quartz.mjs build",
+    "obsidian:install": "node scripts/install-obsidian-plugin.mjs",
+    "preview": "cd .quartz-runtime/engine && node quartz/bootstrap-cli.mjs build --serve -d ../../vault -o ../preview --port 8080",
+    "verify": "node scripts/verify-site.mjs",
+    "verify:privacy": "node scripts/verify-privacy.mjs",
+    "prepreview": "npm run setup"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  }
+}

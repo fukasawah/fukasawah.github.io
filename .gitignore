@@ -1,0 +1,8 @@
+.quartz-runtime/
+node_modules/
+public/
+.obsidian/
+private/
+.env*
+.DS_Store
+/.public-build-*/

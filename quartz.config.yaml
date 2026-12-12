@@ -1,0 +1,81 @@
+extends: default
+configuration:
+  pageTitle: fukasawah
+  locale: ja-JP
+  baseUrl: fukasawah.github.io
+  analytics: null
+  fonts:
+    fontOrigin: local
+  publishAssets: referenced
+  ignorePatterns:
+    - private
+    - "**/private/**"
+    - templates
+    - .obsidian
+  contentIndex:
+    enableRSS: false
+  drafts:
+    publish: false
+  links:
+    disableBrokenWikilinks: true
+  theme:
+    colors:
+      lightMode:
+        light: "#f6f5ef"
+        lightgray: "#dfded3"
+        gray: "#66675d"
+        darkgray: "#3e4039"
+        dark: "#202720"
+        secondary: "#315b49"
+        tertiary: "#48735e"
+        highlight: "#e5ece3"
+        textHighlight: "#f6e5a9"
+      darkMode:
+        light: "#19211e"
+        lightgray: "#384540"
+        gray: "#a1ada5"
+        darkgray: "#cbd4cd"
+        dark: "#ebf0ea"
+        secondary: "#aed8bf"
+        tertiary: "#92c4a7"
+        highlight: "#2a493a"
+        textHighlight: "#5f532d"
+plugins:
+  - source: "@quartz-community/created-modified-date"
+    options:
+      priority: [frontmatter]
+  - source: "@quartz-community/tag-list"
+    enabled: true
+  - source: "@quartz-community/note-properties"
+    enabled: false
+  - source: "@quartz-community/content-meta"
+    enabled: false
+  - source: "@quartz-community/table-of-contents"
+    options:
+      layout: legacy
+      minEntries: 0
+      maxDepth: 4
+    layout:
+      position: beforeBody
+      priority: 40
+  - source: "@quartz-community/folder-page"
+    options:
+      showFolderCount: false
+  - source: "@quartz-community/backlinks"
+    options:
+      hideWhenEmpty: true
+  - source: "@quartz-community/explorer"
+    options:
+      title: 記事一覧
+  - source: "@quartz-community/reader-mode"
+    enabled: false
+  - source: "@quartz-community/breadcrumbs"
+    enabled: false
+  - source: "@quartz-community/footer"
+    enabled: false
+  - source: "@quartz-community/graph"
+    enabled: false
+  - source: "@quartz-community/og-image"
+    enabled: false
+  - source: "@quartz-community/cname"
+    enabled: false

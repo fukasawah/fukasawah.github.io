@@ -1,0 +1,9 @@
+{
+  "id": "fukasawah-vault",
+  "name": "fukasawah Vault",
+  "version": "0.2.0",
+  "minAppVersion": "1.5.0",
+  "description": "フォルダ別テンプレートを適用し、貼り付け画像に日時形式のファイル名を付けます。",
+  "author": "fukasawah",
+  "isDesktopOnly": false
+}
