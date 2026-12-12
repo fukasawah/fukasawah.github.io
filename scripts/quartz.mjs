@@ -4,6 +4,7 @@ import { copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, 
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import pin from "../quartz-version.json" with { type: "json" }
+import { optimizeImages } from "./images.mjs"
 
 const project = fileURLToPath(new URL("../", import.meta.url))
 const cache = join(project, ".quartz-runtime")
@@ -114,6 +115,7 @@ async function buildRelease(vault, destination) {
   let preserveBackup = false
   try {
     runQuartz(source, next)
+    await optimizeImages(runtime, next)
     if (target === join(projectRoot, "public")) {
       execFileSync(process.execPath, ["scripts/verify-site.mjs", next], { cwd: project, stdio: "inherit" })
     }

@@ -18,12 +18,19 @@ for (const [slug, page] of Object.entries(index)) {
   if (!page.filePath?.endsWith(".md")) continue
   const html = await read(slug + ".html")
   const canonical = slug.endsWith("/index") ? slug.slice(0, -5) : slug === "index" ? "" : slug
-  for (const [, src] of html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"[^>]*>/gi)) {
+  for (const [img, src] of html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"[^>]*>/gi)) {
     const url = URL.parse(src, origin + "/" + canonical)
     if (!url || !localHosts.has(url.hostname)) continue
     const path = decodeURIComponent(url.pathname).split("/").filter(Boolean)
     assert.ok(path.length && !path.some((segment) => segment === "." || segment === ".." || segment.includes("\\")), src)
     assert.ok((await readFile(join(out, ...path))).length, "Missing image on " + slug + ": " + src)
+    if (src.startsWith("/static/images/")) {
+      assert.match(img, /\sloading="(?:lazy|eager)"/)
+      assert.match(img, /\s(?:width|height)="[^"]+"/)
+    }
+    for (const [, variant] of img.matchAll(/(\/static\/images\/[a-f0-9]+\.webp) \d+w/g)) {
+      assert.ok((await readFile(join(out, variant))).length, "Missing variant: " + variant)
+    }
   }
 }
 
