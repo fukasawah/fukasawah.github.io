@@ -148,6 +148,7 @@ if (!["setup", "build"].includes(command)) throw new Error("Expected setup or bu
 await setup(command === "setup" ? input : undefined)
 const overlays = [
   ["quartz.config.yaml", "quartz.config.yaml"],
+  ["quartz.preview.yaml", "quartz.preview.yaml"],
   ["quartz.ts", "quartz.ts"],
   ["site/articles.ts", "site/articles.ts"],
   ["site/layout.tsx", "site/layout.tsx"],

@@ -1,0 +1,4 @@
+extends: ./quartz.config.yaml
+configuration:
+  drafts:
+    publish: true
