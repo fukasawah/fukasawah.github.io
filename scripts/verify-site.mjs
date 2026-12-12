@@ -45,9 +45,14 @@ for (const name of ["icon.png", "og-image.png"]) {
   assert.ok((await readFile(join(out, "static", name))).length, name)
 }
 assert.match(home, /記事一覧/)
+assert.match(home, /load-search/)
+assert.doesNotMatch(home, /const fetchData = fetch\(/)
 assert.match(home, /class="article-index"/)
-// CDNへのフォールバックを検出する。
+// CDNへのフォールバックと検索モジュールの欠落を検出する。
 const files = await readdir(out, { recursive: true })
+const search = files.filter(file => /^static[\\/]search-[a-f0-9]+\.js$/.test(file))
+assert.equal(search.length, 1)
+assert.match(await read(search[0]), /fetchData/)
 for (const file of files.filter(file => /\.(html|js|css)$/.test(file))) {
   const source = await read(file)
   if (file.endsWith(".html")) {

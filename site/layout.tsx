@@ -36,6 +36,15 @@ document.addEventListener("nav", () => {
   }
 })
 
+// Search results can appear beneath a stationary pointer as the query changes.
+// Opt out before Quartz's bubbling prefetch listeners inspect the new anchor.
+for (const type of ["pointerover", "pointerdown", "focusin"]) {
+  document.addEventListener(type, event => {
+    const result = event.target.closest?.(".search a")
+    if (result) result.dataset.noPrefetch = "true"
+  }, true)
+}
+
 // Let Quartz handle the preview and the shared SPA cache after a deliberate hover.
 let previewTimer
 let previewLink
@@ -62,6 +71,29 @@ document.addEventListener("pointerdown", cancelPreview)
 document.addEventListener("nav", cancelPreview)
 document.addEventListener("scroll", cancelPreview, {passive:true})
 
+// The search plugin installs its listeners after the index has been parsed.
+function requestSearch(event) {
+  const shortcut = event.type === "keydown"
+  if (shortcut && (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k")) return
+  if (!shortcut && !event.target.closest?.(".search-button")) return
+  const search = document.querySelector(".search")
+  if (!search || search.querySelector(".results-container")) return
+  event.preventDefault()
+  cancelPreview()
+  if (search.hasAttribute("aria-busy")) return
+  search.setAttribute("aria-busy", "true")
+  const observer = new MutationObserver(() => {
+    if (!search.querySelector(".results-container")) return
+    observer.disconnect()
+    search.removeAttribute("aria-busy")
+    if (shortcut) document.dispatchEvent(new KeyboardEvent("keydown", event))
+    else search.querySelector(".search-button").click()
+  })
+  observer.observe(search, { childList:true, subtree:true })
+  document.dispatchEvent(new Event("load-search"))
+}
+document.addEventListener("click", requestSearch, true)
+document.addEventListener("keydown", requestSearch, true)
 `
 
 const dateFormatter = new Intl.DateTimeFormat("sv-SE", {

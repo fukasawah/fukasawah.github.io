@@ -45,6 +45,9 @@ plugins:
   - source: "@quartz-community/created-modified-date"
     options:
       priority: [frontmatter]
+  - source: "@quartz-community/search"
+    options:
+      enablePreview: false
   - source: "@quartz-community/tag-list"
     enabled: true
   - source: "@quartz-community/note-properties"

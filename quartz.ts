@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto"
 import fs from "node:fs/promises"
 import path from "node:path"
 import { pathToRoot, type FilePath } from "./quartz/util/path"
+import { componentRegistry } from "./quartz/components/registry"
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
 import {
   SiteTitle,
@@ -72,6 +74,30 @@ if (obsidian && resources) {
   }
 }
 
+// Quartz normally fetches the full text index before the first navigation.
+// Keep its shared promise, but defer the request until search is requested.
+config.plugins.transformers.push({
+  name: "DeferredSearchIndex",
+  renderTransforms: () => ({
+    before: [
+      (_tree, _slug, { externalResources }) => {
+        for (const resource of externalResources.js) {
+          if (
+            resource.contentType !== "inline" ||
+            !resource.script.startsWith("const fetchData = fetch(")
+          )
+            continue
+          resource.script = resource.script.replace(
+            /^const fetchData = fetch\((".*?")\)/,
+            "const searchIndexUrl = new URL($1, location.href);" +
+              'const fetchData = new Promise(start => document.addEventListener("load-search", () => start(fetch(searchIndexUrl)), {once:true}))',
+          )
+        }
+      },
+    ],
+  }),
+})
+
 config.plugins.emitters.push(Publication())
 function addListingPages(
   plugins: PluginTypes,
@@ -122,5 +148,47 @@ export const layout = await loadQuartzLayout({
     left: [...(defaultLayout.defaults.left ?? []), SiteNav],
     beforeBody: [SiteTitle, DraftNotice, ...(defaultLayout.defaults.beforeBody ?? [])],
     afterBody: [ArticleIndex, ArticleDates, Connections],
+  },
+})
+
+// The toolbar and the registry both expose the same search script. Register it
+// once on first use so earlier SPA navigations cannot queue multiple index builds.
+const searchModules = new Map<string, string>()
+function deferSearch(script: string) {
+  if (!script.includes("fetchData") || !script.includes(".search-button")) return script
+  const digest = createHash("sha256").update(script).digest("hex").slice(0, 12)
+  const name = "search-" + digest + ".js"
+  searchModules.set(name, script)
+  return (
+    'document.addEventListener("load-search", async () => {\n' +
+    'await import(new URL("' +
+    name +
+    '", window.quartzStaticUrl).href);\n' +
+    'document.dispatchEvent(new CustomEvent("render"))\n}, {once:true})'
+  )
+}
+
+for (const component of new Set([
+  ...componentRegistry.getAllComponents(),
+  ...(layout.defaults.left ?? []),
+])) {
+  const scripts = component.afterDOMLoaded
+  if (scripts)
+    component.afterDOMLoaded = Array.isArray(scripts)
+      ? scripts.map(deferSearch)
+      : deferSearch(scripts)
+}
+
+config.plugins.emitters.push({
+  name: "SearchModule",
+  async *emit(ctx) {
+    if (searchModules.size !== 1) throw new Error("Expected one Quartz search module")
+    const dir = path.join(ctx.argv.output, "static")
+    await fs.mkdir(dir, { recursive: true })
+    for (const [name, script] of searchModules) {
+      const file = path.join(dir, name)
+      await fs.writeFile(file, script)
+      yield file as FilePath
+    }
   },
 })
