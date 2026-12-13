@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node
 import { basename, dirname, join } from "node:path"
 import { tmpdir } from "node:os"
 
+// 一時Vaultを使い、普段の記事や公開用の出力に触れずに検証する。
 const parent = await realpath(tmpdir())
 const root = await mkdtemp(join(parent, "quartz-privacy-"))
 const vault = join(root, "vault")
@@ -20,6 +21,7 @@ try {
   await writeFile(join(vault, "draft-attachment.txt"), "QUARTZ_PRIVATE_SENTINEL")
   await mkdir(join(vault, "templates"))
   await writeFile(join(vault, "templates", "obsidian-template.md"), "---\ntitle: QUARTZ_TEMPLATE_SENTINEL\n---\n\nQUARTZ_TEMPLATE_SENTINEL\n")
+  // 下書き・専用添付・テンプレートが成果物に混ざっていないことを確認する。
   let result = build()
   assert.equal(result.status, 0, result.stderr + result.stdout)
   for (const file of await readdir(out, { recursive: true, withFileTypes: true })) {
@@ -28,6 +30,7 @@ try {
     assert.doesNotMatch(file.name, /draft-attachment|private-fixture|obsidian-template/)
     assert.doesNotMatch(await readFile(full, "utf8"), /QUARTZ_PRIVATE_SENTINEL|private-fixture|QUARTZ_TEMPLATE_SENTINEL|obsidian-template/)
   }
+  // Wiki埋め込みとHTML埋め込みを試し、ビルドが失敗して直前の出力が残ることを確認する。
   const priorPage = await readFile(join(out, "index.html"))
   await writeFile(join(vault, "index.md"), "---\ntitle: Public\n---\n\n![[private-fixture]]\n")
   result = build()
