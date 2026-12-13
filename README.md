@@ -10,7 +10,7 @@ npm run setup
 git config --local core.hooksPath git-hooks
 ```
 
-npm ci で自サイトから配信する KaTeX をインストールします。初回セットアップで Quartz と依存関係を準備します。Git フックはコミット対象の `vault/notes/` 内の Markdown に作成・更新・公開日時を記録します。
+npm ci でKaTeX と画像処理用の sharp をインストールします。初回セットアップで Quartz と依存関係を準備します。Git フックはコミット対象の `vault/notes/` 内の Markdown に作成・更新・公開日時を記録します。
 
 ## 記事を書く
 
@@ -32,6 +32,10 @@ npm run preview
 
 配信用HTMLを生成するには `npm.cmd run build` を実行します。出力先は `public/` です。公開用ビルドは検証に通った時点で出力を更新します。プレビューでは日付やリンクが未確定の記事も確認できます。
 
-本文画像はプレビューでも公開版でも遅延読み込みします。公開ビルドでは、公開対象のPNG・JPEGから軽量なWebPと画面幅に応じた縮小版を生成します。原本と従来の添付ファイルURLは維持し、変換結果を `.quartz-runtime/image-cache/` に保存して次回のビルドで再利用します。プレビューでは編集速度を優先して原本を表示します。
+本文画像はプレビューでも公開版でも遅延読み込みします。プレビューでは原本を表示します。公開ビルドではPNG・JPEGからWebPの表示候補を生成し、変換結果を `.quartz-runtime/image-cache/` に保存します。
+
+Quartzの公開ビルドでは、添付ファイルの直接リンクを含むPNG・JPEG・WebPを1枚2 MiB以下、長辺1920px以下に制限します。どちらかを超えた場合は圧縮・縮小します。従来の添付URLと形式を維持し、Vaultの原本は変更しません。上限は `core/images.mts` の `maxImageBytes` と `maxImageEdge` で設定します。上限を超えたアニメーション画像は自動変換せずビルドを止めます。
 
 テーマの配色や部品は `quartz.config.yaml`、見た目は `site/custom.scss` で編集します。公開手順は [GitHub Pages](site/PUBLISHING.md) にあります。
+
+画像変換の単体テストは `npm ci --ignore-scripts` の後に `npm test` で実行できます。Quartz のセットアップは不要です。画像データの変換は `core/images.mts`、Quartz の公開対象の選別・ファイル出力・HTML への反映は `site/quartz/image-pipeline.ts` が担当します。

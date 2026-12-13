@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import fs from "node:fs/promises"
 import path from "node:path"
-import { visit } from "unist-util-visit"
+import { installImagePipeline } from "./site/quartz/image-pipeline"
 import { pathToRoot, type FilePath } from "./quartz/util/path"
 import { componentRegistry } from "./quartz/components/registry"
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
@@ -24,18 +24,8 @@ if (!domain || !/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/i.test(domain)) {
   throw new Error("SITE_BASE_URL must be a domain without a scheme or path.")
 }
 config.configuration.baseUrl = domain
-// Popovers reuse this markup. Keep the native loading hint in preview builds too.
-config.plugins.transformers.push({
-  name: "LazyArticleImages",
-  renderTransforms: () => ({
-    after: [
-      (tree) =>
-        visit(tree, "element", (node) => {
-          if (node.tagName === "img") node.properties.loading ??= "lazy"
-        }),
-    ],
-  }),
-})
+installImagePipeline(config.plugins)
+
 // The engine runs from .quartz-runtime/engine. Only publish the browser assets.
 const katexRoot = path.resolve("../../node_modules/katex")
 const { version } = JSON.parse(await fs.readFile(path.join(katexRoot, "package.json"), "utf8"))

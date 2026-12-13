@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
-import { readFile, readdir } from "node:fs/promises"
+import { readFile, readdir, stat } from "node:fs/promises"
+import sharp from "sharp"
+import { maxImageBytes, maxImageEdge } from "../core/images.mts"
 import { join } from "node:path"
 
 const out = process.argv[2] ?? "public"
@@ -57,6 +59,12 @@ assert.doesNotMatch(home, /const fetchData = fetch\(/)
 assert.match(home, /class="article-index"/)
 // CDNへのフォールバックと検索モジュールの欠落を検出する。
 const files = await readdir(out, { recursive: true })
+for (const file of files.filter(file => /\.(png|jpe?g|webp)$/i.test(file))) {
+  const { size } = await stat(join(out, file))
+  assert.ok(size <= maxImageBytes, file + " exceeds image limit: " + size + " bytes")
+  const { width, height, pageHeight } = await sharp(join(out, file)).metadata()
+  assert.ok(Math.max(width, pageHeight ?? height) <= maxImageEdge, file + " exceeds " + maxImageEdge + "px")
+}
 const search = files.filter(file => /^static[\\/]search-[a-f0-9]+\.js$/.test(file))
 assert.equal(search.length, 1)
 assert.match(await read(search[0]), /fetchData/)
