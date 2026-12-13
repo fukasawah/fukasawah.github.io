@@ -3,6 +3,7 @@ const {
   Modal,
   Notice,
   Plugin,
+  Platform,
   PluginSettingTab,
   Setting,
   TFile,
@@ -69,6 +70,15 @@ class FukasawahVaultPlugin extends Plugin {
     this.templateRules = loadTemplateRules(this.data);
     this.addSettingTab(new TemplateSettingsTab(this.app, this));
 
+    if (Platform.isDesktopApp && process.platform === "win32") {
+      const status = this.addStatusBarItem();
+      this.previewButton = status.createEl("button", { cls: "clickable-icon" });
+      this.previewButton.type = "button";
+      this.registerDomEvent(this.previewButton, "click", () => this.togglePreview());
+      this.addCommand({ id: "start-preview", name: "Quartzプレビューを起動／停止", callback: () => this.togglePreview() });
+      this.updatePreviewButton();
+    }
+
     const restoreAttachmentSaving = formatPastedImageNames(this.app);
     if (restoreAttachmentSaving) this.register(restoreAttachmentSaving);
 
@@ -80,6 +90,65 @@ class FukasawahVaultPlugin extends Plugin {
         new Notice(`テンプレートを適用できませんでした（${file.path}）`);
       });
     }));
+  }
+
+  updatePreviewButton() {
+    const action = this.previewTerminal ? "Quartzプレビューを停止" : "Quartzプレビューを起動";
+    this.previewButton.textContent = this.previewStopping ? "プレビュー停止中…" : this.previewTerminal ? "プレビュー停止" : "プレビュー起動";
+    this.previewButton.disabled = Boolean(this.previewStopping);
+    this.previewButton.setAttribute("aria-label", action);
+  }
+
+  togglePreview() {
+    if (this.previewStopping) return;
+    if (!this.previewTerminal) return this.startPreview();
+    const terminal = this.previewTerminal;
+    if (!terminal.pid || terminal.exitCode !== null) return;
+    this.previewStopping = true;
+    this.updatePreviewButton();
+    // npm launches Quartz in a child process, so stop the terminal and its process tree.
+    const { execFile } = require("node:child_process");
+    execFile("taskkill.exe", ["/PID", String(terminal.pid), "/T", "/F"], { windowsHide: true }, (error) => {
+      if (!error || this.previewTerminal !== terminal) return;
+      this.previewStopping = false;
+      this.updatePreviewButton();
+      new Notice("プレビューを停止できませんでした。");
+    });
+  }
+
+  startPreview() {
+    if (this.previewTerminal) {
+      new Notice("プレビュー用ターミナルは起動済みです。");
+      return;
+    }
+    const { spawn } = require("node:child_process");
+    const { existsSync } = require("node:fs");
+    const { dirname, join } = require("node:path");
+    const project = dirname(this.app.vault.adapter.getBasePath());
+    if (!existsSync(join(project, "quartz.preview.yaml"))) {
+      new Notice("Vaultの親フォルダにQuartzのプレビュー設定が見つかりません。");
+      return;
+    }
+    // Keep the terminal visible so the user can see errors and stop the server.
+    const terminal = spawn(process.env.ComSpec || "cmd.exe", ["/d", "/c", "npm.cmd run preview"], {
+      cwd: project, detached: true, windowsHide: false, stdio: "ignore",
+    });
+    this.previewTerminal = terminal;
+    this.updatePreviewButton();
+    terminal.once("error", (error) => {
+      this.previewTerminal = undefined;
+      this.previewStopping = false;
+      this.updatePreviewButton();
+      console.error("[fukasawah-vault] Preview launch failed", error);
+      new Notice("プレビュー用ターミナルを開けませんでした。");
+    });
+    terminal.once("exit", () => {
+      if (this.previewTerminal !== terminal) return;
+      this.previewTerminal = undefined;
+      this.previewStopping = false;
+      this.updatePreviewButton();
+    });
+    terminal.unref();
   }
 
   /** @param {TemplateRule[]} rules */
