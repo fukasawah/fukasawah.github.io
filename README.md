@@ -36,6 +36,6 @@ npm run preview
 
 Quartzの公開ビルドでは、添付ファイルの直接リンクを含むPNG・JPEG・WebPを1枚2 MiB以下、長辺1920px以下に制限します。どちらかを超えた場合は圧縮・縮小します。従来の添付URLと形式を維持し、Vaultの原本は変更しません。上限は `core/images.mts` の `maxImageBytes` と `maxImageEdge` で設定します。上限を超えたアニメーション画像は自動変換せずビルドを止めます。
 
-テーマの配色や部品は `quartz.config.yaml`、見た目は `site/custom.scss` で編集します。公開手順は [GitHub Pages](site/PUBLISHING.md) にあります。
+テーマの配色や部品は `quartz.config.yaml`、見た目は `site/custom.scss` で編集します。対応ブラウザと表示確認の手順は [デザインガイドライン](site/DESIGN.md)、公開手順は [GitHub Pages](site/PUBLISHING.md) にあります。
 
 画像変換の単体テストは `npm ci --ignore-scripts` の後に `npm test` で実行できます。Quartz のセットアップは不要です。画像データの変換は `core/images.mts`、Quartz の公開対象の選別・ファイル出力・HTML への反映は `site/quartz/image-pipeline.ts` が担当します。
