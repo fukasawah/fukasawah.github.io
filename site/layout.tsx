@@ -135,6 +135,11 @@ document.addEventListener("pointermove", event => {
 document.addEventListener("pointerdown", cancelPreview)
 document.addEventListener("nav", cancelPreview)
 document.addEventListener("scroll", cancelPreview, {passive:true})
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return
+  cancelPreview()
+  document.querySelectorAll(".popover.active-popover, .popover:hover").forEach(card => card.remove())
+})
 
 // The search plugin installs its listeners after the index has been parsed.
 function requestSearch(event) {
