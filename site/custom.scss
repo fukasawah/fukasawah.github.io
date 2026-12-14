@@ -10,7 +10,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem 1.25rem;
-  margin-block: 1.6rem 0;
+  margin-block: 0.6rem;
   font-size: 0.82rem;
   color: var(--gray);
 }
@@ -77,6 +77,23 @@
 .page article .markdown-rendered li {
   font-size: 1.0625rem;
   line-height: 1.85;
+}
+.page article .markdown-rendered {
+  text-autospace: normal;
+
+  li + li {
+    margin-block-start: 0.4em;
+  }
+  a.internal {
+    background: none;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  :is(code, pre, kbd) {
+    text-autospace: no-autospace;
+  }
 }
 .page article h2 {
   font-size: 1.35rem;
@@ -223,12 +240,11 @@
   min-width: 0;
   padding: 0;
   margin: clamp(1.6rem, 3.5vw, 3rem) auto 5rem;
-  max-width: 42rem;
+  max-width: var(--reading-width);
 }
 .page .article-index li a {
   font-weight: 400;
   font-size: 1.1rem;
-  text-wrap: pretty;
   line-height: 1.65;
 }
 .page .toc summary h3 {
@@ -338,19 +354,8 @@ html {
   max-width: 100%;
   height: auto;
 }
-.page .preview-dates {
-  display: none;
-}
-.popover .preview-dates dl {
-  margin: 0.6rem 0;
-  font-size: 0.8rem;
-}
-.popover .preview-dates div {
-  display: flex;
-  gap: 0.4rem;
-}
-.popover .preview-dates dd {
-  margin: 0;
+.archive-group {
+  --date-column: 4.25rem;
 }
 .page .article-index .archive-group h2 {
   font-size: 1.1rem;
@@ -359,7 +364,7 @@ html {
 }
 .page .article-index .article-rows li {
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
+  grid-template-columns: var(--date-column, 7rem) minmax(0, 1fr);
   column-gap: 0.55rem;
   margin: 0;
   line-height: 1.65;
@@ -377,10 +382,17 @@ html {
 }
 @media (max-width: 600px) {
   .page .article-index .article-rows li {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1rem;
   }
   .page .article-index .article-row-title {
-    display: block;
+    order: -1;
+    inline-size: 100%;
+  }
+  .page article .markdown-rendered :is(p, li) {
+    font-size: 1rem;
   }
 }
 .page h1 .rss {
@@ -537,16 +549,6 @@ body:is([data-slug="index"], [data-slug^="tags/"], [data-slug^="posts/"])
     gap: 0.6rem;
   }
 }
-@media (max-width: 600px) {
-  .page .article-index .article-rows li time {
-    display: block;
-    font-size: 0.81rem;
-  }
-  .page article .markdown-rendered :is(p, li) {
-    font-size: 1rem;
-  }
-}
-
 /* Stretch the real article link across the row. Tag links stay above it. */
 .page .article-rows li {
   position: relative;
@@ -574,9 +576,12 @@ body:is([data-slug="index"], [data-slug^="tags/"], [data-slug^="posts/"])
 .page .article-index .row-tags a {
   position: relative;
   z-index: 1;
-  color: var(--secondary);
+  color: var(--gray);
   font-size: 0.84rem;
   padding-block: 0.14rem;
+}
+.page .article-index .row-tags a:is(:hover, :focus-visible) {
+  color: var(--secondary);
 }
 .popover .row-tags {
   display: none;

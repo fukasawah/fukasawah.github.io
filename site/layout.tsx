@@ -173,24 +173,28 @@ const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Tokyo",
 })
 
-export const ArticleDates: QuartzComponent = ({ fileData }) => {
+const ArticleDates: QuartzComponent = ({ fileData }) => {
   const { created, modified } = fileData.dates ?? {}
-  if (!fileData.frontmatter?.created || !created || !modified) return null
+  if (!fileData.frontmatter?.created || !created) return null
+  const createdDay = dateFormatter.format(created)
+  const updatedDay = modified && dateFormatter.format(modified)
 
   return (
     <dl class="article-dates">
       <div>
         <dt>作成日</dt>
         <dd>
-          <time dateTime={created.toISOString()}>{dateFormatter.format(created)}</time>
+          <time dateTime={created.toISOString()}>{createdDay}</time>
         </dd>
       </div>
-      <div>
-        <dt>更新日</dt>
-        <dd>
-          <time dateTime={modified.toISOString()}>{dateFormatter.format(modified)}</time>
-        </dd>
-      </div>
+      {modified && updatedDay !== createdDay && (
+        <div>
+          <dt>更新日</dt>
+          <dd>
+            <time dateTime={modified.toISOString()}>{updatedDay}</time>
+          </dd>
+        </div>
+      )}
     </dl>
   )
 }
@@ -205,8 +209,10 @@ const archiveYear = new Intl.DateTimeFormat("ja-JP", { year: "numeric", timeZone
 function ArticleRows({
   slug,
   entries,
+  groupedByYear = false,
 }: {
   slug: FullSlug
+  groupedByYear?: boolean
   entries: ReturnType<typeof archivePages>[number]
 }) {
   return (
@@ -215,7 +221,7 @@ function ArticleRows({
         <li>
           {entry.published && (
             <time dateTime={entry.published.toISOString()}>
-              {dateFormatter.format(entry.published)}
+              {dateFormatter.format(entry.published).slice(groupedByYear ? 5 : 0)}
             </time>
           )}
           <span class="article-row-title">
@@ -271,7 +277,7 @@ export const ArticleIndex: QuartzComponent = ({ fileData, allFiles, cfg }) => {
       {[...groups].map(([label, group]) => (
         <div class="archive-group">
           {label && <h2>{label}</h2>}
-          <ArticleRows slug={slug} entries={group} />
+          <ArticleRows slug={slug} entries={group} groupedByYear />
         </div>
       ))}
       {pages.length > 1 && (
@@ -333,9 +339,7 @@ export const SiteTitle: QuartzComponent = (props) => {
           </a>
         )}
       </h1>
-      <div class="preview-dates">
-        <ArticleDates {...props} />
-      </div>
+      <ArticleDates {...props} />
     </>
   )
 }

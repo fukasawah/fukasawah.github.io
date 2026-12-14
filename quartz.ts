@@ -9,7 +9,6 @@ import {
   SiteTitle,
   TagDirectory,
   Connections,
-  ArticleDates,
   ArticleIndex,
   DraftNotice,
   SiteNav,
@@ -152,7 +151,7 @@ export const layout = await loadQuartzLayout({
   defaults: {
     left: [...(pageTitle ? [pageTitle] : []), SiteNav, ...toolbar],
     beforeBody: [SiteTitle, DraftNotice, ...(defaultLayout.defaults.beforeBody ?? [])],
-    afterBody: [ArticleIndex, ArticleDates, Connections],
+    afterBody: [ArticleIndex, Connections],
   },
 })
 
