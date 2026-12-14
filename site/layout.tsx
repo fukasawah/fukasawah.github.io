@@ -4,7 +4,7 @@ import { simplifySlug, type FullSlug, pathToRoot, resolveRelative } from "../qua
 import { findArticles, sortArticles, archivePages, archiveSlug, isDraftPreview } from "./articles"
 
 const links = [
-  ["記事一覧", "index"],
+  ["Posts", "index"],
   ["About", "about/index"],
   ["Tags", "tags/index"],
 ] as const
@@ -13,19 +13,84 @@ export const SiteNav: QuartzComponent = ({ fileData }) => {
   const slug = fileData.slug ?? ("index" as FullSlug)
   return (
     <nav class="site-nav" aria-label="サイト内の移動">
-      {links.map(([label, target]) => (
-        <a
-          href={resolveRelative(slug, target as FullSlug)}
-          aria-current={slug === target ? "page" : undefined}
-        >
-          {label}
-        </a>
-      ))}
+      <button type="button" class="nav-toggle" aria-label="メニュー" aria-controls="site-links" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M2 4h16M2 10h16M2 16h16" stroke="currentColor" stroke-width="1.6" />
+        </svg>
+      </button>
+      <div id="site-links">
+        {links.map(([label, target]) => (
+          <a
+            href={resolveRelative(slug, target as FullSlug)}
+            aria-current={slug === target ? "page" : undefined}
+          >
+            {label}
+          </a>
+        ))}
+      </div>
     </nav>
   )
 }
 
 SiteNav.afterDOMLoaded = `
+// Quartz replaces the header during SPA navigation.
+document.addEventListener("nav", () => {
+  const header = document.querySelector("#quartz-body .left.sidebar")
+  const nav = header?.querySelector(".site-nav")
+  const toggle = nav?.querySelector(".nav-toggle")
+  if (!toggle) return
+  const compact = matchMedia("(max-width: 710px), (max-height: 430px)")
+  const expanded = () => toggle.getAttribute("aria-expanded") === "true"
+  const setOpen = open => toggle.setAttribute("aria-expanded", String(open))
+  const closeOutside = event => {
+    if (!nav.contains(event.target) || (event.type === "click" && event.target.closest("a"))) setOpen(false)
+  }
+  const escape = event => {
+    if (event.key === "Escape" && expanded()) {
+      setOpen(false)
+      toggle.focus()
+    }
+  }
+  const position = () => Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight))
+  let anchor = position()
+  const reset = () => {
+    setOpen(false)
+    header.removeAttribute("data-hidden")
+    anchor = position()
+  }
+  const scrollHeader = () => {
+    if (!compact.matches) return
+    const y = position()
+    const hidden = header.hasAttribute("data-hidden")
+    if (y < header.offsetHeight || expanded() || header.querySelector(".search-container.active, :focus-visible")) {
+      header.removeAttribute("data-hidden")
+      anchor = y
+      return
+    }
+    // Ignore small reversals from a resting finger or trackpad.
+    anchor = hidden ? Math.max(y, anchor) : Math.min(y, anchor)
+    if (hidden ? anchor - y >= 12 : y - anchor >= 24) {
+      header.toggleAttribute("data-hidden", !hidden)
+      anchor = y
+    }
+  }
+  reset()
+  header.setAttribute("data-ready", "")
+  toggle.onclick = () => setOpen(!expanded())
+  document.addEventListener("click", closeOutside)
+  document.addEventListener("focusin", closeOutside)
+  document.addEventListener("keydown", escape)
+  document.addEventListener("scroll", scrollHeader, {passive:true})
+  compact.addEventListener("change", reset)
+  window.addCleanup(() => {
+    document.removeEventListener("click", closeOutside)
+    document.removeEventListener("focusin", closeOutside)
+    document.removeEventListener("keydown", escape)
+    document.removeEventListener("scroll", scrollHeader)
+    compact.removeEventListener("change", reset)
+  })
+})
+
 document.addEventListener("nav", () => {
   const prompt = document.querySelector(".search-button p")
   if (prompt) prompt.textContent = "記事を検索"

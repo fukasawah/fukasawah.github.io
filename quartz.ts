@@ -146,9 +146,11 @@ if (tagPage) tagPage.body = () => TagDirectory
 export default config
 
 const defaultLayout = await loadQuartzLayout()
+// Keep the visual and keyboard order identical: site title, navigation, toolbar.
+const [pageTitle, ...toolbar] = defaultLayout.defaults.left ?? []
 export const layout = await loadQuartzLayout({
   defaults: {
-    left: [...(defaultLayout.defaults.left ?? []), SiteNav],
+    left: [...(pageTitle ? [pageTitle] : []), SiteNav, ...toolbar],
     beforeBody: [SiteTitle, DraftNotice, ...(defaultLayout.defaults.beforeBody ?? [])],
     afterBody: [ArticleIndex, ArticleDates, Connections],
   },

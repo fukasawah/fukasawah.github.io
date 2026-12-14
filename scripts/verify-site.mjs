@@ -54,6 +54,10 @@ for (const name of ["icon.png", "og-image.png"]) {
   assert.ok((await readFile(join(out, "static", name))).length, name)
 }
 assert.match(home, /記事一覧/)
+// キーボードでも見た目と同じ順序でヘッダーを移動できるようにする。
+const header = home.slice(0, home.indexOf("<main"))
+assert.match(header, /class="page-title"[\s\S]*class="site-nav"[\s\S]*class="search-button"[\s\S]*class="darkmode"/)
+assert.match(header, /aria-controls="site-links"[\s\S]*id="site-links"[\s\S]*aria-current="page">Posts<\/a>/)
 assert.match(home, /load-search/)
 assert.doesNotMatch(home, /const fetchData = fetch\(/)
 assert.match(home, /class="article-index"/)
