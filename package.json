@@ -2,7 +2,8 @@
   "name": "fukasawah-dev",
   "private": true,
   "scripts": {
-    "test": "node --test tests/images.test.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "test:preview": "node --test tests/quartz-preview.integration.mjs",
     "setup": "node scripts/quartz.mjs setup",
     "build": "node scripts/quartz.mjs build",
     "obsidian:install": "node scripts/install-obsidian-plugin.mjs",

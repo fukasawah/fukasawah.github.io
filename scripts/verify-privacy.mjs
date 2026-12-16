@@ -27,8 +27,13 @@ try {
   for (const file of await readdir(out, { recursive: true, withFileTypes: true })) {
     if (!file.isFile()) continue
     const full = join(file.parentPath, file.name)
+    const content = await readFile(full, "utf8")
+    assert.notEqual(file.name, "obsidian-routes.json")
+    if (file.name.endsWith(".js") || file.name.endsWith(".html")) {
+      assert.doesNotMatch(content, /fukasawah-scroll/)
+    }
     assert.doesNotMatch(file.name, /draft-attachment|private-fixture|obsidian-template/)
-    assert.doesNotMatch(await readFile(full, "utf8"), /QUARTZ_PRIVATE_SENTINEL|private-fixture|QUARTZ_TEMPLATE_SENTINEL|obsidian-template/)
+    assert.doesNotMatch(content, /QUARTZ_PRIVATE_SENTINEL|private-fixture|QUARTZ_TEMPLATE_SENTINEL|obsidian-template/)
   }
   // Wiki埋め込みとHTML埋め込みを試し、ビルドが失敗して直前の出力が残ることを確認する。
   const priorPage = await readFile(join(out, "index.html"))
