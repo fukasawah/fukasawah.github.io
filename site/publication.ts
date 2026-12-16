@@ -18,6 +18,26 @@ const tagMatches = (tag: string, article: Article) =>
 
 export const Publication: QuartzEmitterPlugin = () => ({
   name: "Publication",
+  externalResources(ctx) {
+    if (!ctx.argv.serve) return
+    return {
+      js: [{
+        loadTime: "afterDOMReady",
+        contentType: "inline",
+        spaPreserve: true,
+        script: `
+          if (window.parent !== window) {
+            window.addEventListener("message", (event) => {
+              if (event.source !== window.parent || event.data?.type !== "fukasawah-scroll") return
+              const { slug, ratio } = event.data
+              if (document.body.dataset.slug !== slug || !Number.isFinite(ratio)) return
+              window.scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * ratio)
+            })
+          }
+        `,
+      }],
+    }
+  },
   async *emit(ctx, content) {
     const base = new URL("https://" + ctx.cfg.configuration.baseUrl + "/")
     const absolute = (url: string) => new URL(url, base).href
@@ -59,6 +79,13 @@ export const Publication: QuartzEmitterPlugin = () => ({
       await fs.mkdir(path.dirname(target), { recursive: true })
       await fs.writeFile(target, data)
       return target as FilePath
+    }
+
+    // Only the local preview needs the final addresses, including unlisted notes.
+    if (ctx.argv.serve) {
+      const routes = files.filter(file => file.relativePath && file.slug)
+        .map(file => [file.relativePath, file.slug])
+      yield await emit("static/obsidian-routes.json", JSON.stringify(Object.fromEntries(routes)))
     }
 
     async function feed(filename: string, label: string, view: string, entries: Article[], order: "published" | "revised") {

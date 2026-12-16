@@ -1,4 +1,5 @@
 const {
+  ItemView,
   MarkdownView,
   Modal,
   Notice,
@@ -64,6 +65,173 @@ function formatPastedImageNames(app) {
   };
 }
 
+const PREVIEW_VIEW = "fukasawah-quartz-preview";
+const PREVIEW_URL = "http://localhost:8080/";
+
+function previewPath(slug) {
+  const parts = slug.split("/");
+  if (parts.at(-1) === "index") parts[parts.length - 1] = "";
+  else if (parts.at(-1).includes(".")) parts[parts.length - 1] += ".html";
+  return parts.map(encodeURIComponent).join("/");
+}
+
+function isPreviewNote(file) {
+  return file?.extension === "md" && !/(^|\/)(private|templates)\//.test(file.path);
+}
+
+class QuartzPreviewView extends ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    this.icon = "globe";
+  }
+
+  getViewType() { return PREVIEW_VIEW; }
+  getDisplayText() { return "Quartzプレビュー"; }
+
+  async onOpen() {
+    Object.assign(this.contentEl.style, { padding: "0", display: "flex", flexDirection: "column" });
+    const bar = this.contentEl.createDiv();
+    Object.assign(bar.style, { display: "flex", gap: "8px", padding: "6px 8px", alignItems: "center", flexWrap: "wrap" });
+    const size = bar.createEl("select", { attr: { "aria-label": "プレビューの表示幅" } });
+    for (const [value, text] of [["0", "自動幅"], ["1280", "PC · 1280px"], ["390", "スマホ · 390px"]]) {
+      size.createEl("option", { text, value });
+    }
+    size.onchange = () => {
+      this.width = Number(size.value);
+      this.resizeFrame();
+    };
+    const sync = bar.createEl("label");
+    const checkbox = sync.createEl("input", { type: "checkbox" });
+    checkbox.checked = this.sync = true;
+    sync.appendText("スクロール同期");
+    checkbox.onchange = () => {
+      this.sync = checkbox.checked;
+      this.syncScroll();
+    };
+    bar.createEl("button", { text: "編集中の記事" }).onclick = () => this.follow(true);
+    this.viewport = this.contentEl.createDiv();
+    Object.assign(this.viewport.style, { flex: "1", overflow: "hidden", position: "relative" });
+    this.observer = new ResizeObserver(() => this.resizeFrame());
+    this.observer.observe(this.viewport);
+    this.renderPreview();
+  }
+
+  resizeFrame() {
+    if (!this.frame) return;
+    const available = this.viewport.clientWidth;
+    if (!available) return;
+    const width = this.width || available;
+    const scale = Math.min(1, available / width);
+    Object.assign(this.frame.style, {
+      position: "absolute", border: "0", top: "0", left: Math.max(0, (available - width) / 2) + "px",
+      width: width + "px", height: this.viewport.clientHeight / scale + "px",
+      maxWidth: "none", maxHeight: "none", transformOrigin: "top left", transform: `scale(${scale})`,
+    });
+  }
+
+  syncScroll() {
+    const view = this.plugin.editorView;
+    if (!this.sync || !this.frame || !view || view.file?.path !== this.path) return;
+    const editor = view.contentEl.querySelector(".cm-scroller");
+    if (!editor || !editor.clientHeight) return;
+    const range = editor.scrollHeight - editor.clientHeight;
+    const ratio = range > 0 ? Math.min(1, Math.max(0, editor.scrollTop / range)) : 0;
+    this.frame.contentWindow?.postMessage({ type: "fukasawah-scroll", slug: this.slug, ratio }, PREVIEW_URL);
+  }
+
+  async onClose() {
+    this.frame = undefined;
+    this.observer?.disconnect();
+    this.cancelWait();
+  }
+
+  cancelWait() {
+    clearTimeout(this.retry);
+    this.request?.destroy();
+    this.request = undefined;
+  }
+
+  message(text, action, callback) {
+    this.viewport.empty();
+    this.frame = undefined;
+    const status = this.viewport.createDiv();
+    status.style.padding = "var(--size-4-4)";
+    status.createEl("p", { text });
+    if (action) status.createEl("button", { text: action }).onclick = callback;
+  }
+
+  renderPreview() {
+    if (!this.viewport) return;
+    this.cancelWait();
+    if (!this.plugin.previewTerminal) {
+      this.message("プレビューサーバーは停止しています。", "プレビュー起動", () => this.plugin.startPreview());
+      return;
+    }
+    this.follow(true);
+  }
+
+  follow(force = false) {
+    if (!this.plugin.previewTerminal || !this.viewport) return;
+    const file = this.plugin.editorView?.file;
+    const path = isPreviewNote(file) ? file.path : "index.md";
+    if (!force && path === this.path) return;
+    this.path = path;
+    this.message("Quartzのプレビューを準備しています…");
+    this.loadRoute();
+  }
+
+  loadRoute() {
+    this.cancelWait();
+    const deadline = Date.now() + 90000;
+    const check = () => {
+      const request = require("node:http").get(PREVIEW_URL + "static/obsidian-routes.json", {
+        signal: AbortSignal.timeout(3000),
+      });
+      this.request = request;
+      const finish = (slug) => {
+        if (this.request !== request) return;
+        this.request = undefined;
+        if (typeof slug === "string" && slug) {
+          if (!this.frame || slug !== this.slug) this.openPage(slug);
+          else this.syncScroll();
+        } else if (Date.now() < deadline) {
+          this.retry = setTimeout(check, 750);
+        } else {
+          this.message("記事を表示できません。Quartzのビルドと対象ファイルを確認してください。", "再試行", () => this.follow(true));
+        }
+      };
+      request.once("response", (response) => {
+        let body = "";
+        response.setEncoding("utf8");
+        response.on("data", chunk => { body += chunk; });
+        response.once("error", () => finish());
+        response.once("end", () => {
+          let routes;
+          try { routes = JSON.parse(body); } catch { /* Build in progress. */ }
+          finish(routes?.[this.path]);
+        });
+      });
+      request.once("error", () => finish());
+    };
+    check();
+  }
+
+  openPage(slug) {
+    this.slug = slug;
+    this.viewport.empty();
+    const frame = this.frame = this.viewport.createEl("iframe", {
+      attr: { title: this.getDisplayText(), sandbox: "allow-scripts allow-same-origin allow-popups" },
+    });
+    this.resizeFrame();
+    // Quartz reloads the frame after rebuilding, including when a permalink moves.
+    frame.onload = () => {
+      if (this.frame === frame && this.plugin.previewTerminal) this.loadRoute();
+    };
+    frame.src = PREVIEW_URL + previewPath(slug);
+  }
+}
+
 class FukasawahVaultPlugin extends Plugin {
   async onload() {
     this.data = await this.loadData();
@@ -71,7 +239,46 @@ class FukasawahVaultPlugin extends Plugin {
     this.addSettingTab(new TemplateSettingsTab(this.app, this));
 
     if (Platform.isDesktopApp && process.platform === "win32") {
+      const { workspace, metadataCache, vault } = this.app;
       const status = this.addStatusBarItem();
+      this.draftButton = status.createEl("button", { cls: "clickable-icon", type: "button" });
+      this.registerDomEvent(this.draftButton, "click", () => this.toggleDraft());
+      this.addCommand({
+        id: "toggle-draft", name: "編集中の記事の下書きを切り替え",
+        checkCallback: (checking) => {
+          if (!this.article()) return false;
+          if (!checking) void this.toggleDraft();
+          return true;
+        },
+      });
+      const update = () => {
+        // A sidebar can have focus while the central Markdown tab stays open.
+        const view = workspace.getActiveViewOfType(MarkdownView) ?? workspace.getMostRecentLeaf()?.view;
+        this.editorView = view instanceof MarkdownView ? view : null;
+        this.updateDraftButton();
+        this.eachPreview(view => view.follow());
+      };
+      this.registerEvent(workspace.on("active-leaf-change", update));
+      this.registerEvent(workspace.on("file-open", update));
+      this.registerEvent(vault.on("rename", file => {
+        if (file === this.editorView?.file) update();
+      }));
+      this.registerEvent(metadataCache.on("changed", file => {
+        if (file === this.editorView?.file) this.updateDraftButton();
+      }));
+      this.registerDomEvent(document, "scroll", event => {
+        if (!this.previewTerminal || !event.target.matches?.(".cm-scroller")) return;
+        if (this.editorView?.contentEl.contains(event.target)) this.eachPreview(view => view.syncScroll());
+      }, true);
+      update();
+      this.register(() => {
+        if (this.previewTerminal && !this.previewStopping) this.togglePreview();
+      });
+      this.registerView(PREVIEW_VIEW, (leaf) => new QuartzPreviewView(leaf, this));
+      this.addCommand({
+        id: "show-preview", name: "Quartzプレビューを表示",
+        callback: () => this.previewTerminal ? this.showPreview() : this.startPreview(),
+      });
       this.previewButton = status.createEl("button", { cls: "clickable-icon" });
       this.previewButton.type = "button";
       this.registerDomEvent(this.previewButton, "click", () => this.togglePreview());
@@ -90,6 +297,72 @@ class FukasawahVaultPlugin extends Plugin {
         new Notice(`テンプレートを適用できませんでした（${file.path}）`);
       });
     }));
+  }
+
+  article() {
+    const file = this.editorView?.file;
+    return isPreviewNote(file) && file.path.startsWith("notes/") ? file : null;
+  }
+
+  updateDraftButton() {
+    const file = this.article();
+    this.draftButton.style.display = file ? "" : "none";
+    if (!file) return;
+    const cache = this.app.metadataCache.getFileCache(file);
+    const draft = String(cache?.frontmatter?.draft) === "true";
+    this.draftButton.disabled = !cache || this.savingDraft;
+    this.draftButton.textContent = !cache ? "確認中…" : draft ? "下書き" : "公開対象";
+    const action = draft ? "公開対象にする" : "下書きにする";
+    this.draftButton.title = file.basename + " を" + action;
+    this.draftButton.setAttribute("aria-label", this.draftButton.title);
+  }
+
+  async toggleDraft() {
+    const file = this.article();
+    if (!file || this.savingDraft || !this.app.metadataCache.getFileCache(file)) return;
+    this.savingDraft = true;
+    this.updateDraftButton();
+    try {
+      await this.editorView.save();
+      await this.app.fileManager.processFrontMatter(file, frontmatter => {
+        frontmatter.draft = String(frontmatter.draft) !== "true";
+      });
+    } catch (error) {
+      console.error("[fukasawah-vault] Could not toggle draft", error);
+      new Notice("下書きの状態を変更できませんでした。");
+    } finally {
+      this.savingDraft = false;
+      this.updateDraftButton();
+    }
+  }
+
+  eachPreview(callback) {
+    for (const { view } of this.app.workspace.getLeavesOfType(PREVIEW_VIEW)) {
+      if (view instanceof QuartzPreviewView) callback(view);
+    }
+  }
+
+  async showPreview() {
+    const { workspace } = this.app;
+    try {
+      let [leaf] = workspace.getLeavesOfType(PREVIEW_VIEW);
+      if (!leaf) {
+        leaf = workspace.getRightLeaf(false);
+        if (!leaf) throw new Error("Right sidebar unavailable");
+        await leaf.setViewState({ type: PREVIEW_VIEW, active: true });
+      }
+      await workspace.revealLeaf(leaf);
+    } catch (error) {
+      console.error("[fukasawah-vault] Could not open preview", error);
+      new Notice("Quartzプレビューのタブを開けませんでした。");
+    }
+  }
+
+  setPreviewTerminal(terminal) {
+    this.previewTerminal = terminal;
+    this.previewStopping = false;
+    this.updatePreviewButton();
+    this.eachPreview(view => view.renderPreview());
   }
 
   updatePreviewButton() {
@@ -129,26 +402,24 @@ class FukasawahVaultPlugin extends Plugin {
       new Notice("Vaultの親フォルダにQuartzのプレビュー設定が見つかりません。");
       return;
     }
-    // Keep the terminal visible so the user can see errors and stop the server.
+    const background = this.data?.backgroundPreview ?? true;
     const terminal = spawn(process.env.ComSpec || "cmd.exe", ["/d", "/c", "npm.cmd run preview"], {
-      cwd: project, detached: true, windowsHide: false, stdio: "ignore",
+      cwd: project, detached: !background, windowsHide: background, stdio: "ignore",
     });
-    this.previewTerminal = terminal;
-    this.updatePreviewButton();
     terminal.once("error", (error) => {
-      this.previewTerminal = undefined;
-      this.previewStopping = false;
-      this.updatePreviewButton();
+      if (this.previewTerminal !== terminal) return;
+      this.setPreviewTerminal(undefined);
       console.error("[fukasawah-vault] Preview launch failed", error);
       new Notice("プレビュー用ターミナルを開けませんでした。");
     });
-    terminal.once("exit", () => {
+    terminal.once("exit", (code) => {
       if (this.previewTerminal !== terminal) return;
-      this.previewTerminal = undefined;
-      this.previewStopping = false;
-      this.updatePreviewButton();
+      if (code && !this.previewStopping) new Notice("Quartzがエラーで終了しました。ターミナルで npm run preview を実行して確認してください。");
+      this.setPreviewTerminal(undefined);
     });
     terminal.unref();
+    this.setPreviewTerminal(terminal);
+    void this.showPreview();
   }
 
   /** @param {TemplateRule[]} rules */
@@ -199,6 +470,23 @@ class TemplateSettingsTab extends PluginSettingTab {
   display() {
     const { containerEl, plugin } = this;
     containerEl.empty();
+
+    if (Platform.isDesktopApp && process.platform === "win32") {
+      new Setting(containerEl)
+        .setName("Quartzをバックグラウンドで起動")
+        .setDesc("次回起動時から適用します。オフにするとターミナルでビルドログを確認できます。")
+        .addToggle(toggle => toggle.setValue(plugin.data?.backgroundPreview ?? true)
+          .onChange(async backgroundPreview => {
+            const data = { ...plugin.data, backgroundPreview };
+            try {
+              await plugin.saveData(data);
+              plugin.data = data;
+            } catch {
+              toggle.setValue(!backgroundPreview);
+              new Notice("プレビュー設定を保存できませんでした。");
+            }
+          }));
+    }
 
     new Setting(containerEl)
       .setName("フォルダ別テンプレート")
