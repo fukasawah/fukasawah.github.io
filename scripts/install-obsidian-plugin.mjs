@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readFile } from "node:fs/promises";
 
-const source = new URL("../obsidian-plugins/fukasawah-vault/", import.meta.url);
+const source = new URL("../obsidian-plugins/oreno-vault/", import.meta.url);
 const { id } = JSON.parse(await readFile(new URL("manifest.json", source), "utf8"));
 const destination = new URL(`../vault/.obsidian/plugins/${id}/`, import.meta.url);
 

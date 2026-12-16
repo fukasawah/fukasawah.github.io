@@ -65,7 +65,7 @@ function formatPastedImageNames(app) {
   };
 }
 
-const PREVIEW_VIEW = "fukasawah-quartz-preview";
+const PREVIEW_VIEW = "oreno-quartz-preview";
 const PREVIEW_URL = "http://localhost:8080/";
 
 function previewPath(slug) {
@@ -137,7 +137,7 @@ class QuartzPreviewView extends ItemView {
     if (!editor || !editor.clientHeight) return;
     const range = editor.scrollHeight - editor.clientHeight;
     const ratio = range > 0 ? Math.min(1, Math.max(0, editor.scrollTop / range)) : 0;
-    this.frame.contentWindow?.postMessage({ type: "fukasawah-scroll", slug: this.slug, ratio }, PREVIEW_URL);
+    this.frame.contentWindow?.postMessage({ type: "oreno-scroll", slug: this.slug, ratio }, PREVIEW_URL);
   }
 
   async onClose() {
@@ -232,7 +232,7 @@ class QuartzPreviewView extends ItemView {
   }
 }
 
-class FukasawahVaultPlugin extends Plugin {
+class OrenoVaultPlugin extends Plugin {
   async onload() {
     this.data = await this.loadData();
     this.templateRules = loadTemplateRules(this.data);
@@ -293,7 +293,7 @@ class FukasawahVaultPlugin extends Plugin {
       // The vault also emits create for existing files during startup.
       if (!this.app.workspace.layoutReady) return;
       void this.applyFolderTemplate(file).catch((error) => {
-        console.error("[fukasawah-vault] Could not apply template", file.path, error);
+        console.error("[oreno-vault] Could not apply template", file.path, error);
         new Notice(`テンプレートを適用できませんでした（${file.path}）`);
       });
     }));
@@ -328,7 +328,7 @@ class FukasawahVaultPlugin extends Plugin {
         frontmatter.draft = String(frontmatter.draft) !== "true";
       });
     } catch (error) {
-      console.error("[fukasawah-vault] Could not toggle draft", error);
+      console.error("[oreno-vault] Could not toggle draft", error);
       new Notice("下書きの状態を変更できませんでした。");
     } finally {
       this.savingDraft = false;
@@ -353,7 +353,7 @@ class FukasawahVaultPlugin extends Plugin {
       }
       await workspace.revealLeaf(leaf);
     } catch (error) {
-      console.error("[fukasawah-vault] Could not open preview", error);
+      console.error("[oreno-vault] Could not open preview", error);
       new Notice("Quartzプレビューのタブを開けませんでした。");
     }
   }
@@ -409,7 +409,7 @@ class FukasawahVaultPlugin extends Plugin {
     terminal.once("error", (error) => {
       if (this.previewTerminal !== terminal) return;
       this.setPreviewTerminal(undefined);
-      console.error("[fukasawah-vault] Preview launch failed", error);
+      console.error("[oreno-vault] Preview launch failed", error);
       new Notice("プレビュー用ターミナルを開けませんでした。");
     });
     terminal.once("exit", (code) => {
@@ -533,7 +533,7 @@ class TemplateSettingsTab extends PluginSettingTab {
       this.display();
       return true;
     } catch (error) {
-      console.error("[fukasawah-vault] Could not save settings", error);
+      console.error("[oreno-vault] Could not save settings", error);
       new Notice("テンプレート設定を保存できませんでした。");
       return false;
     } finally {
@@ -604,4 +604,4 @@ class TemplateRuleModal extends Modal {
   }
 }
 
-module.exports = FukasawahVaultPlugin;
+module.exports = OrenoVaultPlugin;

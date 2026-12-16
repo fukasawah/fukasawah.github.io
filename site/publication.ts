@@ -28,7 +28,7 @@ export const Publication: QuartzEmitterPlugin = () => ({
         script: `
           if (window.parent !== window) {
             window.addEventListener("message", (event) => {
-              if (event.source !== window.parent || event.data?.type !== "fukasawah-scroll") return
+              if (event.source !== window.parent || event.data?.type !== "oreno-scroll") return
               const { slug, ratio } = event.data
               if (document.body.dataset.slug !== slug || !Number.isFinite(ratio)) return
               window.scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * ratio)

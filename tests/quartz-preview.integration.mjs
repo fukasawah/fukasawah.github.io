@@ -65,7 +65,7 @@ test("実際のQuartzの再ビルド結果をプラグインで表示し、ス�
   const scripts = await Promise.all([...html.matchAll(/<script[^>]* src="([^"]+)"/g)]
     .filter(([, src]) => src.startsWith("../static/resource-"))
     .map(([, src]) => readFile(resolve(page, "..", src), "utf8")))
-  const listener = scripts.find(script => script.includes("fukasawah-scroll"))
+  const listener = scripts.find(script => script.includes("oreno-scroll"))
   assert.ok(listener, "同期スクリプトが記事にありません")
   const parent = {}
   let receive
@@ -78,7 +78,7 @@ test("実際のQuartzの再ビルド結果をプラグインで表示し、ス�
   })
   app.frame.contentWindow = { postMessage: data => receive({ source: parent, data }) }
   app.scroll(100)
-  receive({ source: parent, data: { type: "fukasawah-scroll", slug: "other", ratio: 1 } })
+  receive({ source: parent, data: { type: "oreno-scroll", slug: "other", ratio: 1 } })
   assert.deepEqual(positions, [200])
 
   await edit()

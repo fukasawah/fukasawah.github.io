@@ -30,7 +30,7 @@ try {
     const content = await readFile(full, "utf8")
     assert.notEqual(file.name, "obsidian-routes.json")
     if (file.name.endsWith(".js") || file.name.endsWith(".html")) {
-      assert.doesNotMatch(content, /fukasawah-scroll/)
+      assert.doesNotMatch(content, /oreno-scroll/)
     }
     assert.doesNotMatch(file.name, /draft-attachment|private-fixture|obsidian-template/)
     assert.doesNotMatch(content, /QUARTZ_PRIVATE_SENTINEL|private-fixture|QUARTZ_TEMPLATE_SENTINEL|obsidian-template/)

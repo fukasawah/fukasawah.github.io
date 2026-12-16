@@ -1,6 +1,6 @@
 {
-  "id": "fukasawah-vault",
-  "name": "fukasawah Vault",
+  "id": "oreno-vault",
+  "name": "oreno Vault",
   "version": "0.4.0",
   "minAppVersion": "1.5.0",
   "description": "フォルダ別テンプレート、貼り付け画像の日時命名、WindowsでのQuartzプレビューを提供します。",

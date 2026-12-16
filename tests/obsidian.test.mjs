@@ -110,7 +110,7 @@ test("同期先を編集中の記事に限定し、同期オフではスクロ�
   const messages = []
   app.frame.contentWindow = { postMessage: (data, origin) => messages.push({ ...data, origin }) }
   app.scroll(100)
-  assert.deepEqual(messages, [{ type: "fukasawah-scroll", slug: "custom", ratio: 0.25, origin: "http://localhost:8080/" }])
+  assert.deepEqual(messages, [{ type: "oreno-scroll", slug: "custom", ratio: 0.25, origin: "http://localhost:8080/" }])
   const checkbox = app.panel.find("input")
   checkbox.checked = false
   checkbox.onchange()

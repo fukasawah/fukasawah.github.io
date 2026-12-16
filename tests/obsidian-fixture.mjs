@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { Script } from "node:vm"
 
-const source = new URL("../obsidian-plugins/fukasawah-vault/main.js", import.meta.url)
+const source = new URL("../obsidian-plugins/oreno-vault/main.js", import.meta.url)
 const script = new Script(readFileSync(source, "utf8"), { filename: source.pathname })
 
 class Element {
